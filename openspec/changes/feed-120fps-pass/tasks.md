@@ -5,16 +5,19 @@
 - [x] 1.1 Add a seeded fixture generator producing N cards in real API shape;
       prove it by decoding its output through `core.Decode` in a unit test.
       Lives in `core/` so it stays DOM-free and testable headless.
-- [ ] 1.2 Add a harness page that mounts `FeedView` against generated fixtures
+- [x] 1.2 Add a harness page that mounts `FeedView` against generated fixtures
       at a card count given by query param, bypassing the network.
 - [ ] 1.3 Script the four interactions (initial render, load-more, filter
-      toggle, sustained scroll) as a repeatable trace run.
+      toggle, sustained scroll) as a repeatable trace run. Serve the harness
+      with HMR disabled — an HMR remount mid-run appends a phantom page and
+      silently doubles the card count under measurement.
 - [ ] 1.4 Record the baseline across several card counts with script/layout/
       paint attribution; commit it with its environment (browser, refresh rate,
       throttle).
-- [ ] 1.5 Write each hypothesis verdict (H1–H4) against the numbers, including
-      the refuted ones. **Gate: no code in `src/ui/` changes before this task
-      is done.**
+- [ ] 1.5 Write each hypothesis verdict (H1–H3) against the numbers, including
+      the refuted ones. H4 records *not measured* — the fixtures carry no
+      decodable pixels, so a refutation would be an artifact. **Gate: no code
+      in `src/ui/` changes before this task is done.**
 
 ## 2. Fix what the baseline indicts
 
@@ -29,7 +32,9 @@ run, and each cites its measurement.
       layout with a masonry mode that permits skipping offscreen work. Design
       system change — token/shortcut edits stay in `uno.config.ts`, and the
       visual result must be indistinguishable from the current feed.
-- [ ] 2.4 If H4 confirmed: move image decode off the main thread.
+- [ ] 2.4 H4 is unmeasured, so nothing here is indicted and no image change
+      lands. Adding `decoding="async"` on a hunch is exactly the unjustified
+      optimization this change exists to refuse. Carry it forward instead.
 - [ ] 2.5 Rerun the harness after each landed fix; record the delta. A fix that
       does not move its target number gets reverted, not kept.
 

@@ -57,6 +57,13 @@ named up front and each is falsifiable:
 - **H4 — image decode blocks the main thread.** Tiles use `loading="lazy"`
   without `decoding="async"`. Predicts: long frames correlate with images
   entering the viewport.
+  **Deferred — not measured in this change.** The generated fixtures point at
+  synthetic image URLs that do not resolve, so no decode occurs and the harness
+  would report H4 refuted for a reason that has nothing to do with the feed.
+  H4 therefore carries the verdict *not measured*, never *refuted*, until the
+  harness serves real pixels. Tile geometry is unaffected: `CardTile` reserves
+  the image box from `image_width/height` via `aspect-ratio`, so H1–H3 measure
+  faithful layout regardless.
 
 H1 and H3 pull against each other in one specific way worth stating: the
 standard fix for H3 (`content-visibility: auto`) skips layout for offscreen
