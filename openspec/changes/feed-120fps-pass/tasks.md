@@ -7,13 +7,19 @@
       Lives in `core/` so it stays DOM-free and testable headless.
 - [x] 1.2 Add a harness page that mounts `FeedView` against generated fixtures
       at a card count given by query param, bypassing the network.
-- [ ] 1.3 Script the four interactions (initial render, load-more, filter
+- [x] 1.3 Script the four interactions (initial render, load-more, filter
       toggle, sustained scroll) as a repeatable trace run. Serve the harness
       with HMR disabled — an HMR remount mid-run appends a phantom page and
-      silently doubles the card count under measurement.
+      silently doubles the card count under measurement. Driver in
+      `www/perf-drive.js`, procedure in `RUNBOOK.md`. Vite has no `--no-hmr`
+      flag; HMR is disabled via `server.hmr` gated on `MYMIND_PERF=1`.
 - [ ] 1.4 Record the baseline across several card counts with script/layout/
       paint attribution; commit it with its environment (browser, refresh rate,
-      throttle).
+      throttle). Two constraints from 1.3 bind this task: the measurement floor
+      is ~3 frames, and `n=400` sits entirely on it, so card counts must go high
+      enough to clear it before any hypothesis gets a verdict; and a 60Hz
+      display cannot answer the 120fps question at all — record the refresh with
+      every number and treat `holds120: null` as unmeasured, never as passed.
 - [ ] 1.5 Write each hypothesis verdict (H1–H3) against the numbers, including
       the refuted ones. H4 records *not measured* — the fixtures carry no
       decodable pixels, so a refutation would be an artifact. **Gate: no code
