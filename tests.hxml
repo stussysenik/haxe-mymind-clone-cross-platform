@@ -1,0 +1,13 @@
+# core/ is compiled WITHOUT coconut.vdom on purpose: any DOM dependency
+# leaking into core breaks this build.
+-w -WDeprecated
+-w -WDeprecatedEnumAbstract
+
+-cp src
+-cp tests
+-lib utest
+-lib coconut.data
+-lib tink_core
+-main TestAll
+-js bin/tests.js
+-D js-es=6

@@ -1,0 +1,12 @@
+# library warnings are not ours to fix
+-w -WDeprecated
+-w -WDeprecatedEnumAbstract
+
+-cp src
+-lib coconut.ui
+-lib coconut.vdom
+-lib coconut.data
+-lib tink_core
+-main ui.Main
+-js www/app.js
+-dce full
