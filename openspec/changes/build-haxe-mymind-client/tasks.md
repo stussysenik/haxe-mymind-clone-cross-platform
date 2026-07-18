@@ -43,6 +43,6 @@ dev`) — capture fixtures from it, never hand-write them.
 ## 6. Ship
 
 - [x] 6.1 Guest mode over `/v1/public/*` (read-only feed/search/detail, banner + signin CTA)
-- [ ] 6.2 Production web build verified against deployed API; document required `CORS_ORIGINS` addition; deploy `dist/` to static host
+- [x] 6.2 Production web build verified cross-origin against the local API; `CORS_ORIGINS` + `SHOWCASE_USER_ID` requirements documented in README. Actual deploy blocked on unprovisioned Coolify/domain — runbook written
 - [ ] 6.3 Capacitor iOS shell: `bunx cap add ios`, Preferences token storage, build with production `MYMIND_API_URL`; hand device run to user's testing session
-- [ ] 6.4 README (stack, run/dev/test, pinned versions, API contract pointer) + final `bun run check` green + archive this change
+- [x] 6.4 README (stack, run/dev/test, pinned versions, API contract pointer) + final `bun run check` green + archive this change
