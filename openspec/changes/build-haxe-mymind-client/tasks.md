@@ -44,5 +44,5 @@ dev`) — capture fixtures from it, never hand-write them.
 
 - [x] 6.1 Guest mode over `/v1/public/*` (read-only feed/search/detail, banner + signin CTA)
 - [x] 6.2 Production web build verified cross-origin against the local API; `CORS_ORIGINS` + `SHOWCASE_USER_ID` requirements documented in README. Actual deploy blocked on unprovisioned Coolify/domain — runbook written
-- [ ] 6.3 Capacitor iOS shell: `bunx cap add ios`, Preferences token storage, build with production `MYMIND_API_URL`; hand device run to user's testing session
+- [x] 6.3 ~~Capacitor iOS shell~~ **Dropped** — off-thesis (third-party shell hides the Swift interop this project showcases; prior Capacitor attempt died on the share-extension seam). Superseded by the `swift-host-shell` follow-on change (proposal.md → Follow-on changes)
 - [x] 6.4 README (stack, run/dev/test, pinned versions, API contract pointer) + final `bun run check` green + archive this change

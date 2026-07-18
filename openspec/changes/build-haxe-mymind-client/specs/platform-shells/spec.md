@@ -12,14 +12,15 @@ Haxe compilation with Vite HMR-driven reload and a dev proxy mapping `/v1` to
 - **WHEN** `bun run build` runs on a clean checkout after installs
 - **THEN** it exits 0 and `dist/` serves the working app against a reachable API
 
-### Requirement: Single artifact across platforms
-The iOS shell SHALL wrap the identical `dist/` bundle via Capacitor (appId
-`com.mymind.haxe`, webDir `dist`), containing no app logic beyond token storage
-via Preferences; the API base URL is the deployed HTTPS endpoint.
+### Requirement: Single embeddable artifact
+The compiled bundle SHALL contain no platform-specific logic outside the
+`Storage` and `Platform` seams, so a native host (a follow-on minimal Swift
+WKWebView shell — not Capacitor) can wrap the identical `dist/` by supplying
+its own seam implementations only.
 
-#### Scenario: iOS parity
-- **WHEN** the same commit is built for web and iOS
-- **THEN** both render the same UI and feature set from the same `app.js`
+#### Scenario: Host swaps storage
+- **WHEN** a host provides an alternative `Storage` implementation
+- **THEN** the app builds and runs from the same `app.js` with no other change
 
 ### Requirement: Verification gate
 `bun run check` SHALL run the Haxe app build, the headless core test suite, and
