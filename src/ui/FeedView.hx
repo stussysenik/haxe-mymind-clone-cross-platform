@@ -15,10 +15,26 @@ class FeedView extends coconut.ui.View {
 
   function render() '
     <div>
+      <SearchBar model={model}/>
       <if {!model.isGuest}>
         <FilterBar model={model}/>
       </if>
-      <if {model.loading && model.cards.length == 0}>
+      <if {model.searchResult != null}>
+        <if {results.length == 0}>
+          <section class="empty-hero">
+            <h2 class="font-display text-xl m-0">Nothing matched “{model.query}”</h2>
+            <p class="font-sans text-sm m-0">Try fewer words, or a different one.</p>
+          </section>
+        <else>
+          <div class="masonry">
+            <for {card in results}>
+              <CardTile card={card}
+                        onOpen={c -> model.go(Detail(c.id))}
+                        onTag={t -> if (!model.isGuest) model.applyTagToggle(t)}/>
+            </for>
+          </div>
+        </if>
+      <elseif {model.loading && model.cards.length == 0}>
         <div class="masonry">
           <for {h in skeletonHeights}>
             <div class={"card shimmer " + h}/>
@@ -51,6 +67,12 @@ class FeedView extends coconut.ui.View {
       </if>
     </div>
   ';
+
+  /** Exact matches above the semantic tail — the ordering `Filters` owns. */
+  var results(get, never):Array<Card>;
+
+  function get_results():Array<Card>
+    return core.Filters.rankSearch(model.searchResult);
 
   var emptyTitle(get, never):String;
 

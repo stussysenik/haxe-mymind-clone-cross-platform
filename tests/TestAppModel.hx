@@ -396,6 +396,30 @@ class TestAppModel extends utest.Test {
     Assert.isNull(t.model.detail);
   }
 
+  function testSearchRanksExactMatchesFirstAndClearingDropsTheResult() {
+    var http = new MockHttp(req -> req.url.indexOf('/auth/') >= 0
+      ? {status: 200, body: '{"token":"t"}'}
+      : {
+        status: 200,
+        body: '{"cards":[' + cardJson('semantic') + ',' + cardJson('exact') + '],'
+          + '"exact_ids":["exact"]}'
+      });
+    var model = new AppModel({http: http, storage: new MemoryStorage(), baseUrl: 'https://api.test'});
+    model.signIn('a@b.c', 'secret');
+
+    model.runSearch('rope');
+    Assert.stringContains('q=rope', http.last.url);
+    var ranked = core.Filters.rankSearch(model.searchResult);
+    Assert.equals('exact', ranked[0].id);
+    Assert.equals('semantic', ranked[1].id);
+
+    var callsBefore = http.calls.length;
+    model.runSearch('');
+    Assert.isNull(model.searchResult);
+    Assert.equals('', model.query);
+    Assert.equals(callsBefore, http.calls.length);
+  }
+
   /** Similar minds only exist once the backend has embedded the card, so an
       unenriched card must not even ask — an empty rail is worse than none. */
   function testSimilarIsFetchedForAnEnrichedCardAndSkippedForAPendingOne() {
