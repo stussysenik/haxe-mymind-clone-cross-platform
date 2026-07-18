@@ -9,6 +9,7 @@ class TestAll {
     runner.addCase(new TestApi());
     runner.addCase(new TestFilters());
     runner.addCase(new TestRoutes());
+    runner.addCase(new TestAppModel());
     Report.create(runner);
     runner.run();
   }

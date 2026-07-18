@@ -108,8 +108,7 @@ class NavLink extends coconut.ui.View {
   static final idleClass = 'px-3 py-1.5 rounded no-underline text-muted dark:text-muted-dark hover:text-fg dark:hover:text-fg-dark';
 }
 
-/** Entry point for anyone without a session. Task 3.2 replaces the two
-    placeholder panels with real forms. */
+/** Entry point for anyone without a session. */
 class AuthGate extends coconut.ui.View {
   @:attribute var model:AppModel;
 
@@ -124,9 +123,9 @@ class AuthGate extends coconut.ui.View {
       </if>
       <switch {model.route}>
         <case {Signin}>
-          <section class="empty-hero">The sign-in form lands in task 3.2.</section>
+          <AuthForm model={model} signup={false}/>
         <case {Signup}>
-          <section class="empty-hero">The sign-up form lands in task 3.2.</section>
+          <AuthForm model={model} signup={true}/>
         <case {_}>
           <div class="flex flex-col gap-2 w-64">
             <a class="btn-accent no-underline" href={Routes.print(Signin)}>Sign in</a>
@@ -138,6 +137,52 @@ class AuthGate extends coconut.ui.View {
       </switch>
     </div>
   ';
+}
+
+/** One form serves both modes; only the copy and the endpoint flip. The
+    fields are the only view-local state in the app — everything durable
+    (token, route, error) lives in AppModel. */
+class AuthForm extends coconut.ui.View {
+  @:attribute var model:AppModel;
+  @:attribute var signup:Bool;
+
+  @:state var email:String = '';
+  @:state var password:String = '';
+  @:state var busy:Bool = false;
+
+  function render() '
+    <form class="flex flex-col gap-3 w-72" onsubmit={submit}>
+      <input class="input" type="email" required autocomplete="email"
+             placeholder="you@example.com" value={email} oninput={setEmail}/>
+      <input class="input" type="password" required
+             autocomplete={signup ? "new-password" : "current-password"}
+             placeholder="Password" value={password} oninput={setPassword}/>
+      <if {model.error != null}>
+        <p class="font-sans text-sm text-accent m-0" role="alert">{model.error}</p>
+      </if>
+      <button class="btn-accent" type="submit" disabled={busy}>
+        {busy ? "One moment…" : signup ? "Create account" : "Sign in"}
+      </button>
+      <a class="font-sans text-xs text-muted dark:text-muted-dark no-underline"
+         href={Routes.print(signup ? Signin : Signup)}>
+        {signup ? "Already have an account? Sign in" : "New here? Create an account"}
+      </a>
+    </form>
+  ';
+
+  function submit(e:js.html.Event) {
+    e.preventDefault();
+    if (busy) return;
+    busy = true;
+    var attempt = signup ? model.signUp(email, password) : model.signIn(email, password);
+    attempt.handle(_ -> busy = false);
+  }
+
+  function setEmail(e:js.html.Event)
+    email = (cast e.target : js.html.InputElement).value;
+
+  function setPassword(e:js.html.Event)
+    password = (cast e.target : js.html.InputElement).value;
 }
 
 /** Stands in until task 3.3 renders real tiles. */
