@@ -146,6 +146,47 @@ class TestAppModel extends utest.Test {
     Assert.isFalse(t.http.last.url.indexOf('type=') >= 0);
   }
 
+  function testCaptureReplacesOptimisticCardAndWatchesPendingOne() {
+    var http = new MockHttp(req -> req.url.indexOf('/auth/') >= 0
+      ? {status: 200, body: '{"token":"t"}'}
+      : {
+        status: 200,
+        body: '{"id":"srv1","user_id":"u","type":"note","content":"kept",'
+          + '"enrichment_status":"pending","created_at":"t","updated_at":"t"}'
+      });
+    var model = new AppModel({http: http, storage: new MemoryStorage(), baseUrl: 'https://api.test'});
+    model.signIn('a@b.c', 'secret');
+    model.capture({type: Note, content: 'kept'});
+
+    Assert.equals(1, model.cards.length);
+    switch model.cards.first() {
+      case Some(c): Assert.equals('srv1', c.id);
+      case None: Assert.fail('captured card missing');
+    }
+    Assert.equals(1, model.total);
+    Assert.isTrue(model.watched.exists(id -> id == 'srv1'));
+  }
+
+  function testCaptureRollsBackAndToastsOnFailure() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.load();
+    var before = t.model.cards.length;
+
+    var failing = new AppModel({
+      http: new MockHttp(req -> req.url.indexOf('/auth/') >= 0
+        ? {status: 200, body: '{"token":"t"}'}
+        : {status: 500, body: 'boom'}),
+      storage: new MemoryStorage(),
+      baseUrl: 'https://api.test'
+    });
+    failing.signIn('a@b.c', 'secret');
+    failing.capture({type: Note, content: 'lost'});
+    Assert.equals(0, failing.cards.length);
+    Assert.notNull(failing.toast);
+    Assert.equals(before, t.model.cards.length);
+  }
+
   function testContinueAsGuestBrowsesWithoutToken() {
     var t = modelReturning(200, '{}');
     t.model.continueAsGuest();

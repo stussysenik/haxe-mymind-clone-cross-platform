@@ -46,6 +46,7 @@ class AppModel implements coconut.data.Model {
   @:observable var searchResult:Null<SearchResult> = null;
   @:observable var spaces:List<Space> = @byDefault [];
   @:observable var toast:Null<Toast> = null;
+  @:observable var addOpen:Bool = false;
   @:observable var dark:Bool = false;
 
   /** Cards captured this session — the only ones worth polling for
@@ -197,6 +198,14 @@ class AppModel implements coconut.data.Model {
 
   // --- capture ---
 
+  @:transition function openAdd() {
+    return {addOpen: true};
+  }
+
+  @:transition function closeAdd() {
+    return {addOpen: false};
+  }
+
   /**
     Optimistic: the card appears instantly under a temporary id, is replaced
     by the server's card on success, and is rolled back on failure.
@@ -207,12 +216,17 @@ class AppModel implements coconut.data.Model {
     var rollback = cards;
 
     return api.create(draft)
-      .next(saved -> Promise.resolve(({
-        cards: withOptimistic.map(c -> c.id == optimistic.id ? saved : c),
-        total: total + 1,
-        watched: saved.enrichment == Pending ? watched.concat([saved.id]) : watched,
-        toast: null
-      } : Dynamic)))
+      .next(saved -> {
+        // typed local: the Dynamic cast below would smuggle a raw Array
+        // into the List-typed observable and break every later List op
+        var updated:List<Card> = withOptimistic.map(c -> c.id == optimistic.id ? saved : c);
+        return Promise.resolve(({
+          cards: updated,
+          total: total + 1,
+          watched: saved.enrichment == Pending ? watched.concat([saved.id]) : watched,
+          toast: null
+        } : Dynamic));
+      })
       .tryRecover(e -> Promise.resolve(({
         cards: rollback,
         toast: ({message: 'Could not save that — ' + friendly(e)} : Toast)
@@ -229,9 +243,10 @@ class AppModel implements coconut.data.Model {
         var settled = [for (c in fresh) if (c.enrichment != Pending) c.id];
         var byId = new Map<String, Card>();
         for (c in fresh) byId[c.id] = c;
+        var still:List<String> = pending.filter(id -> settled.indexOf(id) < 0);
         return Promise.resolve(({
           cards: cards.map(c -> byId.exists(c.id) ? byId[c.id] : c),
-          watched: pending.filter(id -> settled.indexOf(id) < 0)
+          watched: still
         } : Dynamic));
       })
       .tryRecover(_ -> Promise.resolve(({} : Dynamic)));

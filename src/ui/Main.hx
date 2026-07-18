@@ -17,7 +17,21 @@ class Main {
     model.restore();
 
     bindHash(model);
+    bindKeys(model);
     Renderer.mount(Browser.document.getElementById('app'), '<Shell model={model}/>');
+  }
+
+  /** Cmd/Ctrl+A opens the add box — except while typing, where it must stay
+      select-all. Guests can look but not capture. */
+  static function bindKeys(model:AppModel) {
+    Browser.window.addEventListener('keydown', (e:js.html.KeyboardEvent) -> {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() != 'a') return;
+      var focus = Browser.document.activeElement;
+      var typing = focus != null && (focus.nodeName == 'INPUT' || focus.nodeName == 'TEXTAREA');
+      if (typing || !model.signedIn) return;
+      e.preventDefault();
+      model.openAdd();
+    });
   }
 
   /**

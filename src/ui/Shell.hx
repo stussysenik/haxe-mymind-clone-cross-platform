@@ -34,6 +34,9 @@ class Shell extends coconut.ui.View {
           </switch>
         </main>
       </if>
+      <if {model.addOpen}>
+        <AddModal model={model}/>
+      </if>
       <if {model.toast != null}>
         <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pa3 rounded bg-card dark:bg-card-dark shadow-md font-sans text-sm"
              onclick={model.dismissToast()}>
@@ -76,6 +79,7 @@ class Header extends coconut.ui.View {
           <span class="font-sans text-xs text-muted dark:text-muted-dark">Browsing as guest</span>
           <a class="btn-accent no-underline" href={Routes.print(Signin)}>Sign in</a>
         <else>
+          <button class="btn-accent" onclick={model.openAdd()}>+ Add</button>
           <button class="btn" onclick={model.signOut()}>Sign out</button>
         </if>
       </div>
