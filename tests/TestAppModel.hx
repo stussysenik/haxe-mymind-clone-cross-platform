@@ -532,6 +532,23 @@ class TestAppModel extends utest.Test {
       case None: throw 'no cards';
     }
 
+  /** The similar endpoint has no `/v1/public/*` twin, so a guest asking can
+      only ever be answered with a 401 — spend nothing on it. */
+  function testGuestOpeningACardDoesNotAskForSimilar() {
+    var http = new MockHttp(req -> {
+      status: req.url.indexOf('/similar') >= 0 ? 401 : 200,
+      body: '{"id":"c1","user_id":"u","type":"note","content":"c",'
+        + '"enrichment_status":"done","created_at":"t","updated_at":"t"}'
+    });
+    var model = new AppModel({http: http, storage: new MemoryStorage(), baseUrl: 'https://api.test'});
+    model.continueAsGuest();
+
+    model.openDetail('c1');
+    Assert.equals('c1', model.detail.id);
+    Assert.stringContains('/v1/public/cards/c1', http.last.url);
+    Assert.equals(1, http.calls.length);
+  }
+
   function testContinueAsGuestBrowsesWithoutToken() {
     var t = modelReturning(200, '{}');
     t.model.continueAsGuest();

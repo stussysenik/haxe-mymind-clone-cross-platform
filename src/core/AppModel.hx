@@ -404,7 +404,7 @@ class AppModel implements coconut.data.Model {
       copy can be a stale pre-enrichment snapshot. */
   public function openDetail(id:String):Void {
     beginDetail(id);
-    fetchDetail(id).handle(_ -> if (detail != null && detail.enrichment == Done) fetchSimilar(id));
+    fetchDetail(id).handle(_ -> if (!isGuest && detail != null && detail.enrichment == Done) fetchSimilar(id));
   }
 
   @:transition function beginDetail(id:String) {

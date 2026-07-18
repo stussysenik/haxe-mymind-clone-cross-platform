@@ -42,7 +42,7 @@ dev`) — capture fixtures from it, never hand-write them.
 
 ## 6. Ship
 
-- [ ] 6.1 Guest mode over `/v1/public/*` (read-only feed/search/detail, banner + signin CTA)
+- [x] 6.1 Guest mode over `/v1/public/*` (read-only feed/search/detail, banner + signin CTA)
 - [ ] 6.2 Production web build verified against deployed API; document required `CORS_ORIGINS` addition; deploy `dist/` to static host
 - [ ] 6.3 Capacitor iOS shell: `bunx cap add ios`, Preferences token storage, build with production `MYMIND_API_URL`; hand device run to user's testing session
 - [ ] 6.4 README (stack, run/dev/test, pinned versions, API contract pointer) + final `bun run check` green + archive this change
