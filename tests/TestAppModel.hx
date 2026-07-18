@@ -125,6 +125,27 @@ class TestAppModel extends utest.Test {
     return '{"id":"$id","user_id":"u","type":"note","content":"note $id",'
       + '"enrichment_status":"done","created_at":"t","updated_at":"t"}';
 
+  function testApplyTypeRefetchesWithTypeParam() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.load();
+    t.model.applyType(Image);
+    Assert.stringContains('type=image', t.http.last.url);
+    Assert.stringContains('offset=0', t.http.last.url);
+    Assert.isFalse(t.model.loading);
+  }
+
+  function testApplyTagToggleAndClearRoundTrip() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.applyTagToggle('nature');
+    Assert.stringContains('tag=nature', t.http.last.url);
+
+    t.model.applyClearFilter();
+    Assert.isFalse(t.http.last.url.indexOf('tag=') >= 0);
+    Assert.isFalse(t.http.last.url.indexOf('type=') >= 0);
+  }
+
   function testContinueAsGuestBrowsesWithoutToken() {
     var t = modelReturning(200, '{}');
     t.model.continueAsGuest();

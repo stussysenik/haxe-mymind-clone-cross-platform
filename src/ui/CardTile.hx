@@ -10,6 +10,7 @@ import core.Model;
 class CardTile extends coconut.ui.View {
   @:attribute var card:Card;
   @:attribute var onOpen:Card->Void;
+  @:attribute var onTag:String->Void;
 
   function render() '
     <article class={card.enrichment == Pending ? "card shimmer" : "card"} onclick={onOpen(card)}>
@@ -27,7 +28,9 @@ class CardTile extends coconut.ui.View {
           <div class="chips"><span class="chip">enriching…</span></div>
         <elseif {card.tags.length > 0}>
           <div class="chips">
-            <for {t in card.tags}><span class="chip">{t}</span></for>
+            <for {t in card.tags}>
+              <button class="chip border-none cursor-pointer" onclick={pickTag(event, t)}>{t}</button>
+            </for>
           </div>
         </if>
         <if {domain != null}>
@@ -41,6 +44,12 @@ class CardTile extends coconut.ui.View {
       </div>
     </article>
   ';
+
+  /** A tag tap filters; it must not also open the card underneath. */
+  function pickTag(e:js.html.Event, tag:String) {
+    e.stopPropagation();
+    onTag(tag);
+  }
 
   /** A bare note reads as typography, not as a captioned thumbnail. */
   var typographic(get, never):Bool;

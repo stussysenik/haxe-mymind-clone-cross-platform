@@ -168,6 +168,23 @@ class AppModel implements coconut.data.Model {
     return {filter: Filters.none, cards: noCards, loading: true};
   }
 
+  /** The one-call surface the filter bar uses: flip the filter (synchronous,
+      skeleton shows) and refetch the page the server now describes. */
+  public function applyType(?type:CardType):Void {
+    setType(type);
+    load();
+  }
+
+  public function applyTagToggle(tag:String):Void {
+    toggleTag(tag);
+    load();
+  }
+
+  public function applyClearFilter():Void {
+    clearFilter();
+    load();
+  }
+
   @:transition function setQuery(q:String) {
     return q == '' ? {query: '', searchResult: null} : {query: q, searchResult: searchResult};
   }

@@ -15,6 +15,9 @@ class FeedView extends coconut.ui.View {
 
   function render() '
     <div>
+      <if {!model.isGuest}>
+        <FilterBar model={model}/>
+      </if>
       <if {model.loading && model.cards.length == 0}>
         <div class="masonry">
           <for {h in skeletonHeights}>
@@ -35,7 +38,9 @@ class FeedView extends coconut.ui.View {
       <else>
         <div class="masonry">
           <for {card in model.cards}>
-            <CardTile card={card} onOpen={c -> model.go(Detail(c.id))}/>
+            <CardTile card={card}
+                      onOpen={c -> model.go(Detail(c.id))}
+                      onTag={t -> if (!model.isGuest) model.applyTagToggle(t)}/>
           </for>
         </div>
         <if {model.cards.length < model.total}>
