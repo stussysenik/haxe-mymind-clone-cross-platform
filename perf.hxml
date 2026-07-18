@@ -1,0 +1,14 @@
+# The perf harness: same views and same CSS as the app, fixture transport
+# instead of fetch. Mirrors build.hxml deliberately — a harness compiled with
+# different flags (notably -dce) would not measure the shipped bundle.
+-w -WDeprecated
+-w -WDeprecatedEnumAbstract
+
+-cp src
+-lib coconut.ui
+-lib coconut.vdom
+-lib coconut.data
+-lib tink_core
+-main ui.PerfHarness
+-js www/perf.js
+-dce full

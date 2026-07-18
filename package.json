@@ -7,6 +7,7 @@
     "css": "unocss 'src/**/*.hx' 'www/index.html' -o www/uno.gen.css",
     "dev": "bun run haxe && bun run css && concurrently -k \"chokidar 'src/**/*.hx' -c 'haxe build.hxml'\" \"bun run css --watch\" \"vite\"",
     "build": "bun run haxe && bun run css && vite build",
+    "perf": "haxe perf.hxml && bun run css && vite",
     "test": "haxe tests.hxml && node bin/tests.js",
     "lint": "oxlint uno.config.ts vite.config.ts www/main.js",
     "check": "bun run build && bun run test && bun run lint"

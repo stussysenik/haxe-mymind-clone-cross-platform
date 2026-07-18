@@ -2,7 +2,7 @@
 
 ## 1. Instrument (no optimization lands in this phase)
 
-- [ ] 1.1 Add a seeded fixture generator producing N cards in real API shape;
+- [x] 1.1 Add a seeded fixture generator producing N cards in real API shape;
       prove it by decoding its output through `core.Decode` in a unit test.
       Lives in `core/` so it stays DOM-free and testable headless.
 - [ ] 1.2 Add a harness page that mounts `FeedView` against generated fixtures

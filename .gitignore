@@ -3,6 +3,8 @@ dist/
 bin/
 www/app.js
 www/app.js.map
+www/perf.js
+www/perf.js.map
 www/uno.gen.css
 .haxelib/
 .DS_Store

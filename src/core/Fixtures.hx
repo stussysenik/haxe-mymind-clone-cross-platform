@@ -22,12 +22,16 @@ class Fixtures {
     `count` cards as an API list page. `start` offsets ids so successive pages
     never collide — load-more must append genuinely new cards. Same `seed` and
     `start` always yield byte-identical output.
+
+    `total` reports the corpus size the page is a window into; it defaults to
+    "this page is everything". The harness passes the real corpus size so the
+    feed keeps offering Load more.
   **/
-  public static function cardsJson(count:Int, seed:Int = 1, start:Int = 0):String {
+  public static function cardsJson(count:Int, seed:Int = 1, start:Int = 0, ?total:Int):String {
     var rng = new Rng(seed + start);
     return haxe.Json.stringify({
       cards: [for (i in 0...count) card(start + i, rng)],
-      total: start + count
+      total: total != null ? total : start + count
     });
   }
 
