@@ -81,6 +81,50 @@ class TestAppModel extends utest.Test {
     Assert.same(Signin, t.model.route);
   }
 
+  function testLoadPopulatesCardsAndSettlesLoading() {
+    var t = pagedModel(3);
+    Assert.isTrue(t.model.loading);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.load();
+    Assert.equals(2, t.model.cards.length);
+    Assert.equals(3, t.model.total);
+    Assert.isFalse(t.model.loading);
+  }
+
+  function testLoadMoreAppendsUntilTotalThenStopsCallingOut() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.load();
+    t.model.loadMore();
+    Assert.equals(3, t.model.cards.length);
+    Assert.stringContains('offset=2', t.http.last.url);
+
+    var callsBefore = t.http.calls.length;
+    t.model.loadMore();
+    Assert.equals(callsBefore, t.http.calls.length);
+  }
+
+  /** Mock backend: signin plus a 2-then-1 card feed of `total` cards. */
+  static function pagedModel(total:Int) {
+    var http = new MockHttp(req -> {
+      if (req.url.indexOf('/auth/') >= 0) return {status: 200, body: '{"token":"t"}'};
+      var page = req.url.indexOf('offset=0') >= 0
+        ? [cardJson('c1'), cardJson('c2')]
+        : [cardJson('c3')];
+      return {status: 200, body: '{"cards":[' + page.join(',') + '],"total":$total}'};
+    });
+    var storage = new MemoryStorage();
+    return {
+      http: http,
+      storage: storage,
+      model: new AppModel({http: http, storage: storage, baseUrl: 'https://api.test'})
+    };
+  }
+
+  static function cardJson(id:String):String
+    return '{"id":"$id","user_id":"u","type":"note","content":"note $id",'
+      + '"enrichment_status":"done","created_at":"t","updated_at":"t"}';
+
   function testContinueAsGuestBrowsesWithoutToken() {
     var t = modelReturning(200, '{}');
     t.model.continueAsGuest();

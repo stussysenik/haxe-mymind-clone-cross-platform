@@ -30,7 +30,7 @@ class Shell extends coconut.ui.View {
             <case {Detail(id)}>
               <section class="empty-hero">Card {id} opens in task 4.3.</section>
             <case {_}>
-              <FeedPlaceholder/>
+              <FeedView model={model} key={feedKey}/>
           </switch>
         </main>
       </if>
@@ -48,6 +48,16 @@ class Shell extends coconut.ui.View {
 
   function get_gated():Bool
     return !model.signedIn && !model.isGuest;
+
+  /** Distinct keys remount the feed per route, so each mount loads its view. */
+  var feedKey(get, never):String;
+
+  function get_feedKey():String
+    return switch model.route {
+      case Archive: 'archive';
+      case Trash: 'trash';
+      default: 'feed';
+    }
 }
 
 class Header extends coconut.ui.View {
@@ -183,20 +193,4 @@ class AuthForm extends coconut.ui.View {
 
   function setPassword(e:js.html.Event)
     password = (cast e.target : js.html.InputElement).value;
-}
-
-/** Stands in until task 3.3 renders real tiles. */
-class FeedPlaceholder extends coconut.ui.View {
-  function render() '
-    <div class="masonry">
-      <for {i in 0...6}>
-        <article class="card">
-          <div class="pa3">
-            <h3 class="card-title">Placeholder {i + 1}</h3>
-            <div class="chips"><span class="chip">note</span></div>
-          </div>
-        </article>
-      </for>
-    </div>
-  ';
 }

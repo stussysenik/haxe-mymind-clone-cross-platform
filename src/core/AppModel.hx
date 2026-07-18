@@ -37,7 +37,9 @@ class AppModel implements coconut.data.Model {
   @:observable var route:Route = Feed;
   @:observable var cards:List<Card> = @byDefault [];
   @:observable var total:Int = 0;
-  @:observable var loading:Bool = false;
+  /** Starts true so the first paint is the skeleton, never a false empty-hero;
+      every load/failure path settles it. */
+  @:observable var loading:Bool = true;
   @:observable var error:Null<String> = null;
   @:observable var filter:Filter = Filters.none;
   @:observable var query:String = '';
@@ -89,7 +91,7 @@ class AppModel implements coconut.data.Model {
   }
 
   @:transition function continueAsGuest() {
-    return {auth: Guest, route: Feed};
+    return {auth: Guest, route: Feed, loading: true};
   }
 
   @:transition function signOut() {
@@ -106,7 +108,7 @@ class AppModel implements coconut.data.Model {
   function authenticate(attempt:Promise<String>):Promise<Dynamic> {
     return attempt.next(token -> {
       storage.set(TOKEN_KEY, token);
-      return {auth: SignedIn(token), route: Feed, error: null};
+      return {auth: SignedIn(token), route: Feed, error: null, loading: true};
     }).tryRecover(e -> Promise.resolve(({error: friendly(e)} : Dynamic)));
   }
 
@@ -114,23 +116,23 @@ class AppModel implements coconut.data.Model {
 
   @:transition function load(?view:View) {
     var v = view != null ? view : viewForRoute(route);
-    return fetchPage(v, 0).next(page -> ({
+    return fetchPage(v, 0).next(page -> Promise.resolve(({
       cards: page.cards,
       total: page.total,
       loading: false,
       error: null
-    } : Dynamic)).tryRecover(failure);
+    } : Dynamic))).tryRecover(failure);
   }
 
   @:transition function loadMore() {
     if (loading || cards.length >= total) return Promise.resolve(({} : Dynamic));
     var existing = cards;
     return fetchPage(viewForRoute(route), existing.length)
-      .next(page -> ({
+      .next(page -> Promise.resolve(({
         cards: existing.concat(page.cards),
         total: page.total,
         loading: false
-      } : Dynamic))
+      } : Dynamic)))
       .tryRecover(failure);
   }
 
@@ -173,7 +175,7 @@ class AppModel implements coconut.data.Model {
   @:transition function runSearch(q:String) {
     if (q == '') return Promise.resolve(({query: '', searchResult: null} : Dynamic));
     var search = isGuest ? api.publicSearch(q) : api.search(q);
-    return search.next(r -> ({query: q, searchResult: r, error: null} : Dynamic)).tryRecover(failure);
+    return search.next(r -> Promise.resolve(({query: q, searchResult: r, error: null} : Dynamic))).tryRecover(failure);
   }
 
   // --- capture ---
@@ -188,12 +190,12 @@ class AppModel implements coconut.data.Model {
     var rollback = cards;
 
     return api.create(draft)
-      .next(saved -> ({
+      .next(saved -> Promise.resolve(({
         cards: withOptimistic.map(c -> c.id == optimistic.id ? saved : c),
         total: total + 1,
         watched: saved.enrichment == Pending ? watched.concat([saved.id]) : watched,
         toast: null
-      } : Dynamic))
+      } : Dynamic)))
       .tryRecover(e -> Promise.resolve(({
         cards: rollback,
         toast: ({message: 'Could not save that — ' + friendly(e)} : Toast)
@@ -210,10 +212,10 @@ class AppModel implements coconut.data.Model {
         var settled = [for (c in fresh) if (c.enrichment != Pending) c.id];
         var byId = new Map<String, Card>();
         for (c in fresh) byId[c.id] = c;
-        return ({
+        return Promise.resolve(({
           cards: cards.map(c -> byId.exists(c.id) ? byId[c.id] : c),
           watched: pending.filter(id -> settled.indexOf(id) < 0)
-        } : Dynamic);
+        } : Dynamic));
       })
       .tryRecover(_ -> Promise.resolve(({} : Dynamic)));
   }
@@ -234,7 +236,7 @@ class AppModel implements coconut.data.Model {
     }) : c);
 
     return api.update(id, changes)
-      .next(saved -> ({cards: optimistic.map(c -> c.id == id ? saved : c)} : Dynamic))
+      .next(saved -> Promise.resolve(({cards: optimistic.map(c -> c.id == id ? saved : c)} : Dynamic)))
       .tryRecover(e -> Promise.resolve(({
         cards: rollback,
         toast: ({message: 'Edit did not stick — ' + friendly(e)} : Toast)
@@ -258,7 +260,7 @@ class AppModel implements coconut.data.Model {
     var rollback = cards;
     var without = cards.filter(c -> c.id != id);
     return action
-      .next(_ -> ({cards: without, total: total > 0 ? total - 1 : 0, toast: ({message: label} : Toast)} : Dynamic))
+      .next(_ -> Promise.resolve(({cards: without, total: total > 0 ? total - 1 : 0, toast: ({message: label} : Toast)} : Dynamic)))
       .tryRecover(e -> Promise.resolve(({
         cards: rollback,
         toast: ({message: '$label failed — ' + friendly(e)} : Toast)
