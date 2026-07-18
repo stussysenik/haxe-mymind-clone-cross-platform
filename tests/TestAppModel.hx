@@ -396,6 +396,38 @@ class TestAppModel extends utest.Test {
     Assert.isNull(t.model.detail);
   }
 
+  /** Spaces are stored server-shaped so the local persistence can be swapped
+      for HTTP routes without touching the model — prove the round trip. */
+  function testSavedSpaceSurvivesAReloadAndReappliesItsFilter() {
+    var storage = new MemoryStorage();
+    var http = new MockHttp(req -> req.url.indexOf('/auth/') >= 0
+      ? {status: 200, body: '{"token":"t"}'}
+      : {status: 200, body: '{"cards":[],"total":0}'});
+    var model = new AppModel({http: http, storage: storage, baseUrl: 'https://api.test'});
+    model.signIn('a@b.c', 'secret');
+    model.applyType(Image);
+    model.applyTagToggle('nature');
+    model.saveSpace('Green things');
+    Assert.equals(1, model.spaces.length);
+
+    // a fresh model over the same storage is exactly what a reload is
+    var reloaded = new AppModel({http: http, storage: storage, baseUrl: 'https://api.test'});
+    reloaded.restore();
+    Assert.equals(1, reloaded.spaces.length);
+    var saved = reloaded.spaces.toArray()[0];
+    Assert.equals('Green things', saved.name);
+
+    reloaded.openSpace(saved.id);
+    Assert.same(core.Model.CardType.Image, reloaded.filter.type);
+    Assert.isTrue(reloaded.filter.tags.exists(t -> t == 'nature'));
+
+    reloaded.deleteSpace(saved.id);
+    Assert.equals(0, reloaded.spaces.length);
+    var afterDelete = new AppModel({http: http, storage: storage, baseUrl: 'https://api.test'});
+    afterDelete.restore();
+    Assert.equals(0, afterDelete.spaces.length);
+  }
+
   function testSerendipityDealsEveryCardThenReshufflesWithoutRepeatingTheLast() {
     var t = pagedModel(3);
     t.model.signIn('a@b.c', 'secret');

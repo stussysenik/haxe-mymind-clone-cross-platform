@@ -18,6 +18,7 @@ class FeedView extends coconut.ui.View {
       <SearchBar model={model}/>
       <if {!model.isGuest}>
         <FilterBar model={model}/>
+        <SpacesRow model={model}/>
       </if>
       <if {model.searchResult != null}>
         <if {results.length == 0}>

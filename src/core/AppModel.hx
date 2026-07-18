@@ -204,6 +204,11 @@ class AppModel implements coconut.data.Model {
     load();
   }
 
+  public function applySpace(id:String):Void {
+    openSpace(id);
+    load();
+  }
+
   @:transition function setQuery(q:String) {
     return q == '' ? {query: '', searchResult: null} : {query: q, searchResult: searchResult};
   }
