@@ -8,6 +8,7 @@ class TestAll {
     runner.addCase(new TestDecode());
     runner.addCase(new TestApi());
     runner.addCase(new TestFilters());
+    runner.addCase(new TestRoutes());
     Report.create(runner);
     runner.run();
   }

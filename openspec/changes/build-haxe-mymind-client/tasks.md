@@ -21,7 +21,7 @@ dev`) — capture fixtures from it, never hand-write them.
 
 ## 3. Feed & shell UI
 
-- [ ] 3.1 Hash router + app shell: header nav (Everything/Serendipity/Archive/Trash/Settings), auth gate, guest entry
+- [x] 3.1 Hash router + app shell: header nav (Everything/Serendipity/Archive/Trash/Settings), auth gate, guest entry
 - [ ] 3.2 Signin/signup views wired to AppModel; token persistence; session-expired notice
 - [ ] 3.3 Card tiles per type (image-led, typographic note, link with favicon+domain) + masonry feed with shimmer skeleton, empty-hero, load-more
 - [ ] 3.4 Filter bar: type chips, tag taps, clear affordances (server refetch via `?type`/`?tag`)

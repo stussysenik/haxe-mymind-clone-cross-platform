@@ -1,25 +1,39 @@
 package ui;
 
 import coconut.ui.Renderer;
+import core.AppModel;
+import core.Routes;
 import js.Browser;
+import ui.Platform.BrowserStorage;
+import ui.Platform.FetchHttp;
 
 class Main {
   static function main() {
-    Renderer.mount(Browser.document.getElementById('app'), '<Shell/>');
-  }
-}
+    var model = new AppModel({
+      http: new FetchHttp(),
+      storage: new BrowserStorage(),
+      baseUrl: Platform.apiBaseUrl()
+    });
+    model.restore();
 
-class Shell extends coconut.ui.View {
-  function render() '
-    <div class="masonry pa4">
-      <for {i in 0...6}>
-        <article class="card">
-          <div class="pa3">
-            <h3 class="card-title">Placeholder {i + 1}</h3>
-            <div class="chips"><span class="chip">note</span></div>
-          </div>
-        </article>
-      </for>
-    </div>
-  ';
+    bindHash(model);
+    Renderer.mount(Browser.document.getElementById('app'), '<Shell model={model}/>');
+  }
+
+  /**
+    The hash and `model.route` mirror each other. Both directions are guarded
+    by an equality check, so neither can drive the other into a loop.
+  **/
+  static function bindHash(model:AppModel) {
+    function fromHash()
+      model.go(Routes.parse(Browser.location.hash));
+
+    Browser.window.addEventListener('hashchange', _ -> fromHash());
+    fromHash();
+
+    model.observables.route.bind(route -> {
+      var wanted = Routes.print(route);
+      if (Browser.location.hash != wanted) Browser.location.hash = wanted;
+    });
+  }
 }

@@ -1,0 +1,157 @@
+package ui;
+
+import core.AppModel;
+import core.Model;
+import core.Routes;
+
+/**
+  The app shell: header, auth gate, and whatever view the route names.
+  It holds no state — every branch below reads from the one `AppModel`.
+**/
+class Shell extends coconut.ui.View {
+  @:attribute var model:AppModel;
+
+  function render() '
+    <div class="min-h-screen bg-bg dark:bg-bg-dark text-fg dark:text-fg-dark">
+      <if {gated}>
+        <AuthGate model={model}/>
+      <else>
+        <Header model={model}/>
+        <main class="pa4 max-w-7xl mx-auto">
+          <switch {model.route}>
+            <case {Signin}>
+              <AuthGate model={model}/>
+            <case {Signup}>
+              <AuthGate model={model}/>
+            <case {Settings}>
+              <section class="empty-hero">Settings land in task 5.4.</section>
+            <case {Serendipity}>
+              <section class="empty-hero">Serendipity lands in task 5.3.</section>
+            <case {Detail(id)}>
+              <section class="empty-hero">Card {id} opens in task 4.3.</section>
+            <case {_}>
+              <FeedPlaceholder/>
+          </switch>
+        </main>
+      </if>
+      <if {model.toast != null}>
+        <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pa3 rounded bg-card dark:bg-card-dark shadow-md font-sans text-sm"
+             onclick={model.dismissToast()}>
+          {model.toast.message}
+        </div>
+      </if>
+    </div>
+  ';
+
+  /** Signed-out visitors see the gate and nothing else — not even chrome. */
+  var gated(get, never):Bool;
+
+  function get_gated():Bool
+    return !model.signedIn && !model.isGuest;
+}
+
+class Header extends coconut.ui.View {
+  @:attribute var model:AppModel;
+
+  function render() '
+    <header class="sticky top-0 z-30 flex items-center gap-4 px-4 py-3 bg-bg/90 dark:bg-bg-dark/90 backdrop-blur-sm border-b border-black/5 dark:border-white/5">
+      <a class="font-display text-lg no-underline text-fg dark:text-fg-dark" href={Routes.print(Feed)}>mymind</a>
+      <nav class="flex items-center gap-1 font-sans text-sm">
+        <for {item in items}>
+          <NavLink route={item.route} label={item.label} current={model.route}/>
+        </for>
+      </nav>
+      <div class="ml-auto flex items-center gap-2">
+        <if {model.isGuest}>
+          <span class="font-sans text-xs text-muted dark:text-muted-dark">Browsing as guest</span>
+          <a class="btn-accent no-underline" href={Routes.print(Signin)}>Sign in</a>
+        <else>
+          <button class="btn" onclick={model.signOut()}>Sign out</button>
+        </if>
+      </div>
+    </header>
+  ';
+
+  /** Guests have no archive or trash of their own, so the tabs stay hidden. */
+  var items(get, never):Array<{route:Route, label:String}>;
+
+  function get_items() {
+    var base = [
+      {route: Feed, label: 'Everything'},
+      {route: Serendipity, label: 'Serendipity'}
+    ];
+    if (!model.isGuest)
+      base = base.concat([{route: Archive, label: 'Archive'}, {route: Trash, label: 'Trash'}]);
+    return base.concat([{route: Settings, label: 'Settings'}]);
+  }
+}
+
+class NavLink extends coconut.ui.View {
+  @:attribute var route:Route;
+  @:attribute var label:String;
+  @:attribute var current:Route;
+
+  function render() '
+    <a class={active ? activeClass : idleClass}
+       aria-current={active ? "page" : null}
+       href={Routes.print(route)}>
+      {label}
+    </a>
+  ';
+
+  var active(get, never):Bool;
+
+  function get_active():Bool
+    return Type.enumEq(route, current);
+
+  static final activeClass = 'px-3 py-1.5 rounded no-underline bg-surface dark:bg-surface-dark text-fg dark:text-fg-dark';
+  static final idleClass = 'px-3 py-1.5 rounded no-underline text-muted dark:text-muted-dark hover:text-fg dark:hover:text-fg-dark';
+}
+
+/** Entry point for anyone without a session. Task 3.2 replaces the two
+    placeholder panels with real forms. */
+class AuthGate extends coconut.ui.View {
+  @:attribute var model:AppModel;
+
+  function render() '
+    <div class="min-h-screen flex flex-col items-center justify-center gap-6 pa4 text-center">
+      <h1 class="font-display text-3xl m-0">mymind</h1>
+      <p class="font-sans text-sm text-muted dark:text-muted-dark max-w-sm m-0">
+        A quiet place for the things you want to keep.
+      </p>
+      <if {model.auth == SessionExpired}>
+        <p class="font-sans text-sm text-accent m-0">Your session expired — please sign in again.</p>
+      </if>
+      <switch {model.route}>
+        <case {Signin}>
+          <section class="empty-hero">The sign-in form lands in task 3.2.</section>
+        <case {Signup}>
+          <section class="empty-hero">The sign-up form lands in task 3.2.</section>
+        <case {_}>
+          <div class="flex flex-col gap-2 w-64">
+            <a class="btn-accent no-underline" href={Routes.print(Signin)}>Sign in</a>
+            <a class="btn no-underline" href={Routes.print(Signup)}>Create an account</a>
+            <button class="btn bg-transparent text-muted dark:text-muted-dark" onclick={model.continueAsGuest()}>
+              Look around first
+            </button>
+          </div>
+      </switch>
+    </div>
+  ';
+}
+
+/** Stands in until task 3.3 renders real tiles. */
+class FeedPlaceholder extends coconut.ui.View {
+  function render() '
+    <div class="masonry">
+      <for {i in 0...6}>
+        <article class="card">
+          <div class="pa3">
+            <h3 class="card-title">Placeholder {i + 1}</h3>
+            <div class="chips"><span class="chip">note</span></div>
+          </div>
+        </article>
+      </for>
+    </div>
+  ';
+}

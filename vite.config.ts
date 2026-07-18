@@ -3,12 +3,13 @@ import UnoCSS from 'unocss/vite'
 
 const API_URL = process.env.MYMIND_API_URL ?? 'http://localhost:3000'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   root: 'www',
   plugins: [UnoCSS()],
   define: {
-    // read by core.Api via Compiler.getDefine-free runtime lookup
-    __MYMIND_API_URL__: JSON.stringify(API_URL),
+    // Read by ui.Platform.apiBaseUrl(). Empty while serving, so requests go
+    // through the /v1 proxy below instead of cross-origin (no CORS in dev).
+    __MYMIND_API_URL__: JSON.stringify(command === 'serve' ? '' : API_URL),
   },
   server: {
     port: 5173,
@@ -20,4 +21,4 @@ export default defineConfig({
     outDir: '../dist',
     emptyOutDir: true,
   },
-})
+}))
