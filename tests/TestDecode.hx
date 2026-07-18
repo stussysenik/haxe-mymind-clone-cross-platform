@@ -15,7 +15,7 @@ class TestDecode extends utest.Test {
   }
 
   function testDecodesAnEnrichedImageCard() {
-    var card = Decode.cardPage(fixture('cards-list')).cards.filter(c -> c.type == Image)[0];
+    var card = Decode.cardPage(fixture('cards-list')).cards.toArray().filter(c -> c.type == Image)[0];
     Assert.notNull(card);
     Assert.equals('Lake at Dusk', card.title);
     Assert.equals(Done, card.enrichment);
@@ -49,7 +49,7 @@ class TestDecode extends utest.Test {
     var result = Decode.searchResult(fixture('search'));
     Assert.equals(2, result.cards.length);
     Assert.equals(1, result.exactIds.length);
-    Assert.isTrue(result.isExact(result.exactIds[0]));
+    Assert.isTrue(result.isExact(result.exactIds.toArray()[0]));
     Assert.isFalse(result.isExact('nope'));
   }
 

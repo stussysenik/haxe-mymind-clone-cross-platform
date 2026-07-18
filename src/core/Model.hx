@@ -1,5 +1,7 @@
 package core;
 
+import tink.pure.List;
+
 /**
   The card taxonomy the backend enriches into. `Other` keeps an unrecognised
   wire value as data instead of dropping the card, and keeps `switch` on
@@ -25,11 +27,11 @@ enum Enrichment {
 }
 
 typedef Metadata = {
-  var ?domain:String;
-  var ?favicon:String;
-  var ?siteName:String;
-  var ?imageWidth:Int;
-  var ?imageHeight:Int;
+  final ?domain:String;
+  final ?favicon:String;
+  final ?siteName:String;
+  final ?imageWidth:Int;
+  final ?imageHeight:Int;
 }
 
 /**
@@ -45,7 +47,7 @@ class Card {
   public final content:Null<String>;
   public final url:Null<String>;
   public final imageUrl:Null<String>;
-  public final tags:Array<String>;
+  public final tags:List<String>;
   public final metadata:Metadata;
   public final dupeCount:Int;
   public final enrichment:Enrichment;
@@ -68,7 +70,7 @@ class Card {
   public function with(changes:{
     ?title:String,
     ?content:String,
-    ?tags:Array<String>,
+    ?tags:List<String>,
     ?archivedAt:Null<String>,
     ?deletedAt:Null<String>
   }):Card {
@@ -99,18 +101,18 @@ class Card {
 }
 
 typedef CardPage = {
-  final cards:Array<Card>;
+  final cards:List<Card>;
   final total:Int;
 }
 
 @:structInit
 class SearchResult {
-  public final cards:Array<Card>;
-  public final exactIds:Array<String>;
+  public final cards:List<Card>;
+  public final exactIds:List<String>;
 
   /** Exact matches sort above semantic ones. */
   public function isExact(id:String):Bool {
-    return exactIds.indexOf(id) >= 0;
+    return exactIds.exists(i -> i == id);
   }
 }
 
@@ -120,7 +122,7 @@ typedef Space = {
   final id:String;
   final name:String;
   final ?type:CardType;
-  final tags:Array<String>;
+  final tags:List<String>;
   final ?query:String;
 }
 

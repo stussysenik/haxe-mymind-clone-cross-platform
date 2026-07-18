@@ -7,6 +7,7 @@ class TestAll {
     var runner = new Runner();
     runner.addCase(new TestDecode());
     runner.addCase(new TestApi());
+    runner.addCase(new TestFilters());
     Report.create(runner);
     runner.run();
   }
