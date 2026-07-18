@@ -27,12 +27,13 @@ class Shell extends coconut.ui.View {
               <section class="empty-hero">Settings land in task 5.4.</section>
             <case {Serendipity}>
               <section class="empty-hero">Serendipity lands in task 5.3.</section>
-            <case {Detail(id)}>
-              <section class="empty-hero">Card {id} opens in task 4.3.</section>
             <case {_}>
               <FeedView model={model} key={feedKey}/>
           </switch>
         </main>
+      </if>
+      <if {model.route.match(Detail(_))}>
+        <DetailOverlay model={model} key={detailKey}/>
       </if>
       <if {model.addOpen}>
         <AddModal model={model}/>
@@ -56,10 +57,19 @@ class Shell extends coconut.ui.View {
   var feedKey(get, never):String;
 
   function get_feedKey():String
-    return switch model.route {
+    return switch model.listRoute {
       case Archive: 'archive';
       case Trash: 'trash';
       default: 'feed';
+    }
+
+  /** Keyed by id so overlay-to-overlay navigation remounts and refetches. */
+  var detailKey(get, never):String;
+
+  function get_detailKey():String
+    return switch model.route {
+      case Detail(id): id;
+      default: '';
     }
 }
 

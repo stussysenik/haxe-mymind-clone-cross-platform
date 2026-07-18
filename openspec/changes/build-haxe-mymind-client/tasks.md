@@ -30,7 +30,7 @@ dev`) — capture fixtures from it, never hand-write them.
 
 - [x] 4.1 Add modal: URL/image/note auto-detect, Cmd/Ctrl+A open, Cmd/Ctrl+Enter save, optimistic insert + rollback toast
 - [x] 4.2 Enrichment polling loop (2s, 60s cap, session-created cards only) with in-place tile settle + pending chip
-- [ ] 4.3 Detail overlay route: media/content, inline title/content/tag editing via PATCH (optimistic), lifecycle actions
+- [x] 4.3 Detail overlay route: media/content, inline title/content/tag editing via PATCH (optimistic), lifecycle actions
 - [ ] 4.4 Similar-minds section in detail (hide when empty/unenriched); overlay-to-overlay navigation
 
 ## 5. Search, spaces, serendipity, settings

@@ -1,8 +1,50 @@
 import core.AppModel;
+import core.Http;
 import core.Model;
 import core.Storage.MemoryStorage;
+import tink.core.Future;
+import tink.core.Outcome;
+import tink.core.Promise;
 import utest.Assert;
 import TestApi.MockHttp;
+
+/**
+  A transport that answers only when told to. `MockHttp` resolves inside
+  `request`, which makes every await look synchronous and hides whether a
+  transition paints before or after the server replies — the whole question an
+  optimistic update turns on.
+**/
+class GatedHttp implements Http {
+  public var calls:Array<HttpRequest> = [];
+
+  final reply:HttpRequest->HttpResponse;
+  final queued:Array<Void->Void> = [];
+
+  public function new(reply:HttpRequest->HttpResponse) {
+    this.reply = reply;
+  }
+
+  public function request(req:HttpRequest):Promise<HttpResponse> {
+    calls.push(req);
+    var answer = reply(req);
+    var trigger = Future.trigger();
+    queued.push(() -> trigger.trigger(Success(answer)));
+    return trigger.asFuture();
+  }
+
+  /** Answer everything in flight. */
+  public function release():Void {
+    var due = queued.copy();
+    queued.resize(0);
+    for (fire in due)
+      fire();
+  }
+
+  public var last(get, never):HttpRequest;
+
+  function get_last():HttpRequest
+    return calls[calls.length - 1];
+}
 
 /** Headless auth-surface coverage: every transition the auth gate calls. */
 class TestAppModel extends utest.Test {
@@ -108,6 +150,9 @@ class TestAppModel extends utest.Test {
   static function pagedModel(total:Int) {
     var http = new MockHttp(req -> {
       if (req.url.indexOf('/auth/') >= 0) return {status: 200, body: '{"token":"t"}'};
+      // `/cards/c1` is a single card; `/cards?…` is a page. Same prefix, different shapes.
+      var single = ~/\/cards\/([^\/?]+)$/;
+      if (single.match(req.url)) return {status: 200, body: cardJson(single.matched(1))};
       var page = req.url.indexOf('offset=0') >= 0
         ? [cardJson('c1'), cardJson('c2')]
         : [cardJson('c3')];
@@ -231,6 +276,131 @@ class TestAppModel extends utest.Test {
     model.stopWatching('p1');
     Assert.equals(0, model.watched.length);
   }
+
+  function testOpenDetailPaintsCachedCardThenReplacesItWithTheFetchedOne() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.load();
+    t.model.openDetail('c1');
+    Assert.notNull(t.model.detail);
+    Assert.equals('c1', t.model.detail.id);
+    Assert.isFalse(t.model.detailLoading);
+    Assert.isNull(t.model.detailError);
+  }
+
+  /** A deep link lands with an empty feed — the fetch is the only source. */
+  function testOpenDetailWithoutACachedCardStillFetchesIt() {
+    var http = new MockHttp(req -> req.url.indexOf('/auth/') >= 0
+      ? {status: 200, body: '{"token":"t"}'}
+      : {
+        status: 200,
+        body: '{"id":"deep","user_id":"u","type":"note","content":"linked",'
+          + '"enrichment_status":"done","created_at":"t","updated_at":"t"}'
+      });
+    var model = new AppModel({http: http, storage: new MemoryStorage(), baseUrl: 'https://api.test'});
+    model.signIn('a@b.c', 'secret');
+    model.openDetail('deep');
+    Assert.equals(0, model.cards.length);
+    Assert.equals('deep', model.detail.id);
+    Assert.stringContains('/cards/deep', http.last.url);
+  }
+
+  function testOpenDetailFailureSurfacesAnErrorAndSettlesLoading() {
+    var t = modelReturning(500, 'boom');
+    t.model.continueAsGuest();
+    t.model.openDetail('gone');
+    Assert.isNull(t.model.detail);
+    Assert.notNull(t.model.detailError);
+    Assert.isFalse(t.model.detailLoading);
+  }
+
+  /** The point of an optimistic edit: the new text is on screen *before* the
+      PATCH resolves. A gated transport is the only way to prove that. */
+  function testEditPaintsBeforeTheServerAnswersAndKeepsTheSavedCard() {
+    var http = new GatedHttp(req -> req.url.indexOf('/auth/') >= 0
+      ? {status: 200, body: '{"token":"t"}'}
+      : {
+        status: 200,
+        body: '{"id":"c1","user_id":"u","type":"note","title":"Server title",'
+          + '"content":"c","enrichment_status":"done","created_at":"t","updated_at":"t"}'
+      });
+    var model = new AppModel({http: http, storage: new MemoryStorage(), baseUrl: 'https://api.test'});
+    model.signIn('a@b.c', 'secret');
+    http.release();
+    model.capture({type: Note, content: 'c'});
+    http.release();
+    model.openDetail('c1');
+    http.release();
+
+    model.edit('c1', {title: 'My title'});
+    Assert.equals('My title', model.detail.title);
+    Assert.equals('My title', firstCard(model).title);
+
+    http.release();
+    Assert.equals('Server title', model.detail.title);
+    Assert.equals('Server title', firstCard(model).title);
+  }
+
+  function testEditRollsBackBothTheCardAndTheOpenDetailOnFailure() {
+    var ok = true;
+    var http = new GatedHttp(req -> {
+      if (req.url.indexOf('/auth/') >= 0) return {status: 200, body: '{"token":"t"}'};
+      if (!ok) return {status: 500, body: 'boom'};
+      return {
+        status: 200,
+        body: '{"id":"c1","user_id":"u","type":"note","title":"Original",'
+          + '"content":"c","enrichment_status":"done","created_at":"t","updated_at":"t"}'
+      };
+    });
+    var model = new AppModel({http: http, storage: new MemoryStorage(), baseUrl: 'https://api.test'});
+    model.signIn('a@b.c', 'secret');
+    http.release();
+    model.capture({type: Note, content: 'c'});
+    http.release();
+    model.openDetail('c1');
+    http.release();
+
+    ok = false;
+    model.edit('c1', {title: 'Doomed'});
+    Assert.equals('Doomed', model.detail.title);
+
+    http.release();
+    Assert.equals('Original', model.detail.title);
+    Assert.equals('Original', firstCard(model).title);
+    Assert.notNull(model.toast);
+  }
+
+  /** A lifecycle action moves the card out of the list you were reading, so
+      the overlay must not linger showing a card that is no longer there. */
+  function testArchivingTheOpenCardDropsItAndClearsTheDetail() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.load();
+    t.model.openDetail('c1');
+    t.model.archiveCard('c1');
+    Assert.isNull(t.model.detail);
+    Assert.equals(1, t.model.cards.length);
+    Assert.notNull(t.model.toast);
+  }
+
+  /** Closing returns you to the list you opened from, not always the feed. */
+  function testClosingDetailReturnsToTheListRouteItWasOpenedFrom() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.go(Archive);
+    t.model.load();
+    t.model.openDetail('c1');
+    Assert.same(Detail('c1'), t.model.route);
+    t.model.closeDetail();
+    Assert.same(Archive, t.model.route);
+    Assert.isNull(t.model.detail);
+  }
+
+  static function firstCard(model:AppModel):Card
+    return switch model.cards.first() {
+      case Some(c): c;
+      case None: throw 'no cards';
+    }
 
   function testContinueAsGuestBrowsesWithoutToken() {
     var t = modelReturning(200, '{}');

@@ -47,6 +47,8 @@ export default defineConfig({
       'w-full px-3 py-2 rounded font-sans text-sm bg-card dark:bg-card-dark text-fg dark:text-fg-dark border border-black/10 dark:border-white/10 outline-none focus:border-accent',
     // overlays
     backdrop: 'fixed inset-0 bg-black/40 backdrop-blur-sm z-40',
+    'overlay-panel':
+      'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[min(92vw,44rem)] max-h-[88vh] overflow-y-auto rounded-xl bg-card dark:bg-card-dark shadow-xl',
     modal:
       'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[min(90vw,32rem)] p-6 rounded-xl bg-card dark:bg-card-dark shadow-xl',
     // states

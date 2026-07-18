@@ -22,10 +22,14 @@ class Main {
     Renderer.mount(Browser.document.getElementById('app'), '<Shell model={model}/>');
   }
 
-  /** Cmd/Ctrl+A opens the add box — except while typing, where it must stay
+  /** Esc closes the detail overlay; Cmd/Ctrl+A opens the add box — except while typing, where it must stay
       select-all. Guests can look but not capture. */
   static function bindKeys(model:AppModel) {
     Browser.window.addEventListener('keydown', (e:js.html.KeyboardEvent) -> {
+      if (e.key == 'Escape' && model.route.match(Detail(_))) {
+        model.closeDetail();
+        return;
+      }
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() != 'a') return;
       var focus = Browser.document.activeElement;
       var typing = focus != null && (focus.nodeName == 'INPUT' || focus.nodeName == 'TEXTAREA');

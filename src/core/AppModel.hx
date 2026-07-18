@@ -49,6 +49,16 @@ class AppModel implements coconut.data.Model {
   @:observable var addOpen:Bool = false;
   @:observable var dark:Bool = false;
 
+  /** The card the overlay is reading. Separate from `cards` because a deep
+      link opens a card the feed has never seen. */
+  @:observable var detail:Null<Card> = null;
+  @:observable var detailLoading:Bool = false;
+  @:observable var detailError:Null<String> = null;
+
+  /** The list route the overlay was opened from, so closing it goes back
+      where you were rather than always to the feed. */
+  @:observable var listRoute:Route = Feed;
+
   /** Cards captured this session — the only ones worth polling for
       enrichment, so a big corpus never turns into a polling storm. */
   @:observable var watched:List<String> = @byDefault [];
@@ -259,21 +269,45 @@ class AppModel implements coconut.data.Model {
 
   // --- editing & lifecycle ---
 
-  @:transition function edit(id:String, changes:CardEdit) {
-    var rollback = cards;
-    var optimistic = cards.map(c -> c.id == id ? c.with({
-      title: changes.title,
-      content: changes.content,
-      tags: changes.tags
-    }) : c);
+  /**
+    Optimistic in the literal sense: `applyEdit` is synchronous, so the new
+    text is painted on this tick and the PATCH only ever confirms or undoes
+    it. A single promise-returning transition could not do that — its result
+    lands when the server answers, which is exactly the wait being hidden.
+  **/
+  public function edit(id:String, changes:CardEdit):Void {
+    var rollback = {cards: cards, detail: detail};
+    applyEdit(id, changes);
+    commitEdit(id, changes, rollback);
+  }
 
+  @:transition function applyEdit(id:String, changes:CardEdit) {
+    return {cards: cards.map(c -> c.id == id ? edited(c, changes) : c), detail: sameCard(id) ? edited(detail, changes) : detail};
+  }
+
+  @:transition function commitEdit(id:String, changes:CardEdit, rollback:{cards:List<Card>, detail:Null<Card>}) {
     return api.update(id, changes)
-      .next(saved -> Promise.resolve(({cards: optimistic.map(c -> c.id == id ? saved : c)} : Dynamic)))
+      .next(saved -> Promise.resolve(({
+        cards: cards.map(c -> c.id == id ? saved : c),
+        detail: sameCard(id) ? saved : detail
+      } : Dynamic)))
       .tryRecover(e -> Promise.resolve(({
-        cards: rollback,
+        cards: rollback.cards,
+        detail: rollback.detail,
         toast: ({message: 'Edit did not stick — ' + friendly(e)} : Toast)
       } : Dynamic)));
   }
+
+  /** `tags` is widened to a List only when present — the Array→List cast is
+      eager, so passing an absent field straight through crashes on undefined
+      instead of reading as "unchanged". */
+  static function edited(c:Card, changes:CardEdit):Card {
+    var tags:Null<List<String>> = changes.tags != null ? changes.tags : null;
+    return c.with({title: changes.title, content: changes.content, tags: tags});
+  }
+
+  function sameCard(id:String):Bool
+    return detail != null && detail.id == id;
 
   @:transition function archiveCard(id:String) {
     return removeLocally(id, api.archive(id), 'Archived');
@@ -292,7 +326,13 @@ class AppModel implements coconut.data.Model {
     var rollback = cards;
     var without = cards.filter(c -> c.id != id);
     return action
-      .next(_ -> Promise.resolve(({cards: without, total: total > 0 ? total - 1 : 0, toast: ({message: label} : Toast)} : Dynamic)))
+      .next(_ -> Promise.resolve(({
+        cards: without,
+        total: total > 0 ? total - 1 : 0,
+        // the card just left this collection; the overlay must not linger on it
+        detail: sameCard(id) ? null : detail,
+        toast: ({message: label} : Toast)
+      } : Dynamic)))
       .tryRecover(e -> Promise.resolve(({
         cards: rollback,
         toast: ({message: '$label failed — ' + friendly(e)} : Toast)
@@ -302,7 +342,43 @@ class AppModel implements coconut.data.Model {
   // --- routing, spaces, theme ---
 
   @:transition function go(to:Route) {
-    return {route: to, error: null};
+    return {route: to, error: null, listRoute: isList(to) ? to : listRoute};
+  }
+
+  static function isList(r:Route):Bool
+    return switch r {
+      case Feed | Archive | Trash: true;
+      default: false;
+    }
+
+  // --- detail ---
+
+  /** Paint whatever the feed already knows (synchronously — a card you just
+      clicked should never flash a spinner), then re-fetch, because the list
+      copy can be a stale pre-enrichment snapshot. */
+  public function openDetail(id:String):Void {
+    beginDetail(id);
+    fetchDetail(id);
+  }
+
+  @:transition function beginDetail(id:String) {
+    var cached = cards.toArray().filter(c -> c.id == id);
+    return {
+      route: Detail(id),
+      detail: cached.length > 0 ? cached[0] : null,
+      detailLoading: cached.length == 0,
+      detailError: null
+    };
+  }
+
+  @:transition function fetchDetail(id:String) {
+    return (isGuest ? api.publicCard(id) : api.card(id))
+      .next(c -> Promise.resolve(({detail: c, detailLoading: false, detailError: null} : Dynamic)))
+      .tryRecover(e -> Promise.resolve(({detailLoading: false, detailError: friendly(e)} : Dynamic)));
+  }
+
+  @:transition function closeDetail() {
+    return {route: listRoute, detail: null, detailError: null, detailLoading: false};
   }
 
   @:transition function saveSpace(name:String) {
