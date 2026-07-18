@@ -6,18 +6,18 @@ dev`) — capture fixtures from it, never hand-write them.
 
 ## 1. Scaffold & design system
 
-- [ ] 1.1 Init toolchain: `haxelib newrepo`; install coconut.ui, coconut.data, coconut.vdom, tink_core (record versions in README); `bun init` with vite + unocss + chokidar-cli; `.oxlintrc.json` per global standard
-- [ ] 1.2 Write `uno.config.ts` — full theme tokens + shortcuts from design.md D2 — plus `www/index.html`, minimal global CSS (fonts, resets), `vite.config.ts` with UnoCSS plugin, `/v1` dev proxy, and `MYMIND_API_URL` define
-- [ ] 1.3 `build.hxml` + `src/ui/Main.hx` rendering a static masonry of placeholder cards using only shortcut classes (proves hxx → UnoCSS extraction end-to-end)
-- [ ] 1.4 `tests.hxml` + utest bootstrap + `package.json` scripts `dev`/`build`/`test`/`check`; commit scaffold
+- [x] 1.1 Init toolchain: `haxelib newrepo`; install coconut.ui, coconut.data, coconut.vdom, tink_core (record versions in README); `bun init` with vite + unocss + chokidar-cli; `.oxlintrc.json` per global standard
+- [x] 1.2 Write `uno.config.ts` — full theme tokens + shortcuts from design.md D2 — plus `www/index.html`, minimal global CSS (fonts, resets), `vite.config.ts` with UnoCSS plugin, `/v1` dev proxy, and `MYMIND_API_URL` define
+- [x] 1.3 `build.hxml` + `src/ui/Main.hx` rendering a static masonry of placeholder cards using only shortcut classes (proves hxx → UnoCSS extraction end-to-end)
+- [x] 1.4 `tests.hxml` + utest bootstrap + `package.json` scripts `dev`/`build`/`test`/`check`; commit scaffold
 
 ## 2. Core domain (test-first)
 
-- [ ] 2.1 Capture wire fixtures from the live local API into `fixtures/` (signin response; cards list incl. pending/done/absent-optional variants; search response)
-- [ ] 2.2 `core/Model.hx` + `core/Decode.hx` with red/green tests over fixtures (minimal note, unknown type fallback, absent optionals)
-- [ ] 2.3 `core/Http.hx` abstraction + `core/Api.hx` covering every design.md D4 endpoint; tests with mocked Http assert paths, bearer header, `Outcome` errors, 401 → SessionExpired
-- [ ] 2.4 `core/Filters.hx` (type/tag/space AND-filtering, shuffle-without-repeat for serendipity) with tests
-- [ ] 2.5 `core/AppModel.hx` transitions — auth signin/signout/expiry, load pages, optimistic capture insert/replace/rollback, enrichment poll settle, archive/delete/restore collection moves — all tested headless
+- [x] 2.1 Capture wire fixtures from the live local API into `fixtures/` (signin response; cards list incl. pending/done/absent-optional variants; search response)
+- [x] 2.2 `core/Model.hx` + `core/Decode.hx` with red/green tests over fixtures (minimal note, unknown type fallback, absent optionals)
+- [x] 2.3 `core/Http.hx` abstraction + `core/Api.hx` covering every design.md D4 endpoint; tests with mocked Http assert paths, bearer header, `Outcome` errors, 401 → SessionExpired
+- [x] 2.4 `core/Filters.hx` (type/tag/space AND-filtering, shuffle-without-repeat for serendipity) with tests
+- [x] 2.5 `core/AppModel.hx` transitions — auth signin/signout/expiry, load pages, optimistic capture insert/replace/rollback, enrichment poll settle, archive/delete/restore collection moves — all tested headless
 
 ## 3. Feed & shell UI
 
