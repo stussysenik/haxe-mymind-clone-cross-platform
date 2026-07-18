@@ -8,6 +8,12 @@
 -lib utest
 -lib coconut.data
 -lib tink_core
+# wire fixtures captured from the live API — never hand-written
+-resource fixtures/cards-list.json@cards-list
+-resource fixtures/card-pending-minimal.json@card-pending-minimal
+-resource fixtures/auth-signin.json@auth-signin
+-resource fixtures/search.json@search
+
 -main TestAll
 -js bin/tests.js
 -D js-es=6

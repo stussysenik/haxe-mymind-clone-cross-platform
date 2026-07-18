@@ -5,7 +5,8 @@ import utest.ui.Report;
 class TestAll {
   static function main() {
     var runner = new Runner();
-    runner.addCase(new TestScaffold());
+    runner.addCase(new TestDecode());
+    runner.addCase(new TestApi());
     Report.create(runner);
     runner.run();
   }
