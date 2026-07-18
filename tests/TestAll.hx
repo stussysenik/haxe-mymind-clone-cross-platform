@@ -11,6 +11,7 @@ class TestAll {
     runner.addCase(new TestRoutes());
     runner.addCase(new TestAppModel());
     runner.addCase(new TestCapture());
+    runner.addCase(new TestFixtures());
     Report.create(runner);
     runner.run();
   }
