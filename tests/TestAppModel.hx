@@ -187,6 +187,51 @@ class TestAppModel extends utest.Test {
     Assert.equals(before, t.model.cards.length);
   }
 
+  function testPollSettlesEnrichedCardInPlaceAndStopsWatchingIt() {
+    var enriched = false;
+    var http = new MockHttp(req -> {
+      if (req.url.indexOf('/auth/') >= 0) return {status: 200, body: '{"token":"t"}'};
+      var status = enriched ? 'done' : 'pending';
+      var body = '{"id":"srv1","user_id":"u","type":"note","content":"kept",'
+        + '"enrichment_status":"$status","created_at":"t","updated_at":"t"}';
+      return {status: 200, body: body};
+    });
+    var model = new AppModel({http: http, storage: new MemoryStorage(), baseUrl: 'https://api.test'});
+    model.signIn('a@b.c', 'secret');
+    model.capture({type: Note, content: 'kept'});
+
+    model.pollWatched();
+    Assert.equals(1, model.watched.length);
+
+    enriched = true;
+    model.pollWatched();
+    Assert.equals(0, model.watched.length);
+    switch model.cards.first() {
+      case Some(c): Assert.same(core.Model.Enrichment.Done, c.enrichment);
+      case None: Assert.fail('card vanished during poll');
+    }
+
+    var calls = http.calls.length;
+    model.pollWatched();
+    Assert.equals(calls, http.calls.length);
+  }
+
+  function testStopWatchingGivesUpOnACard() {
+    var http = new MockHttp(req -> req.url.indexOf('/auth/') >= 0
+      ? {status: 200, body: '{"token":"t"}'}
+      : {
+        status: 200,
+        body: '{"id":"p1","user_id":"u","type":"note","content":"c",'
+          + '"enrichment_status":"pending","created_at":"t","updated_at":"t"}'
+      });
+    var model = new AppModel({http: http, storage: new MemoryStorage(), baseUrl: 'https://api.test'});
+    model.signIn('a@b.c', 'secret');
+    model.capture({type: Note, content: 'c'});
+    Assert.equals(1, model.watched.length);
+    model.stopWatching('p1');
+    Assert.equals(0, model.watched.length);
+  }
+
   function testContinueAsGuestBrowsesWithoutToken() {
     var t = modelReturning(200, '{}');
     t.model.continueAsGuest();

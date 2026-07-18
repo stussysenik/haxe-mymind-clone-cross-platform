@@ -26,6 +26,8 @@ class CardTile extends coconut.ui.View {
         </if>
         <if {card.enrichment == Pending}>
           <div class="chips"><span class="chip">enriching…</span></div>
+        <elseif {card.enrichment == Failed}>
+          <div class="chips"><span class="chip opacity-60">couldn’t enrich</span></div>
         <elseif {card.tags.length > 0}>
           <div class="chips">
             <for {t in card.tags}>

@@ -18,6 +18,7 @@ class Main {
 
     bindHash(model);
     bindKeys(model);
+    bindPolling(model);
     Renderer.mount(Browser.document.getElementById('app'), '<Shell model={model}/>');
   }
 
@@ -33,6 +34,30 @@ class Main {
       model.openAdd();
     });
   }
+
+  /**
+    Enrichment loop per design D4: every 2s re-fetch the cards this session
+    captured that are still pending, and give up on any card after 60s —
+    `pollWatched` itself settles tiles in place and drops the done ones.
+  **/
+  static function bindPolling(model:AppModel) {
+    var ticks = new Map<String, Int>();
+    Browser.window.setInterval(() -> {
+      if (model.watched.length == 0) {
+        ticks.clear();
+        return;
+      }
+      for (id in model.watched) {
+        var n = (ticks.exists(id) ? ticks[id] : 0) + 1;
+        ticks[id] = n;
+        if (n > MAX_POLLS) model.stopWatching(id);
+      }
+      model.pollWatched();
+    }, POLL_MS);
+  }
+
+  static inline var POLL_MS = 2000;
+  static inline var MAX_POLLS = 30; // 30 × 2s = the 60s cap
 
   /**
     The hash and `model.route` mirror each other. Both directions are guarded
