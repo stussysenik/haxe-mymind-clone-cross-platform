@@ -17,9 +17,21 @@ class Main {
     model.restore();
 
     bindHash(model);
+    bindTheme(model);
     bindKeys(model);
     bindPolling(model);
     Renderer.mount(Browser.document.getElementById('app'), '<Shell model={model}/>');
+  }
+
+  /**
+    The `dark:` variants every view carries key off a class on <html>. The
+    inline script in index.html sets it before first paint; this keeps it
+    true for the rest of the session.
+  **/
+  static function bindTheme(model:AppModel) {
+    model.observables.dark.bind(dark -> {
+      Browser.document.documentElement.classList.toggle('dark', dark);
+    });
   }
 
   /** Esc closes the detail overlay; Cmd/Ctrl+A opens the add box — except while typing, where it must stay

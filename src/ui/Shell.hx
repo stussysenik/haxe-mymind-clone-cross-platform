@@ -24,7 +24,7 @@ class Shell extends coconut.ui.View {
             <case {Signup}>
               <AuthGate model={model}/>
             <case {Settings}>
-              <section class="empty-hero">Settings land in task 5.4.</section>
+              <SettingsView model={model}/>
             <case {Serendipity}>
               <section class="empty-hero">Serendipity lands in task 5.3.</section>
             <case {_}>
