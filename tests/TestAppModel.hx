@@ -396,6 +396,40 @@ class TestAppModel extends utest.Test {
     Assert.isNull(t.model.detail);
   }
 
+  function testSerendipityDealsEveryCardThenReshufflesWithoutRepeatingTheLast() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.load();
+    t.model.loadMore();
+    t.model.deal(12345);
+    Assert.equals(3, t.model.deck.length);
+
+    var seen = [t.model.focusCard.id];
+    t.model.nextCard(1);
+    seen.push(t.model.focusCard.id);
+    t.model.nextCard(2);
+    seen.push(t.model.focusCard.id);
+    seen.sort(Reflect.compare);
+    Assert.same(['c1', 'c2', 'c3'], seen);
+
+    // past the end: a fresh deck, never opening on the card just left
+    var last = t.model.focusCard.id;
+    t.model.nextCard(999);
+    Assert.equals(0, t.model.deckAt);
+    Assert.notEquals(last, t.model.focusCard.id);
+  }
+
+  function testSerendipityBackStopsAtTheStartOfTheDeck() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.load();
+    t.model.deal(7);
+    var first = t.model.focusCard.id;
+    t.model.prevCard();
+    Assert.equals(0, t.model.deckAt);
+    Assert.equals(first, t.model.focusCard.id);
+  }
+
   function testSearchRanksExactMatchesFirstAndClearingDropsTheResult() {
     var http = new MockHttp(req -> req.url.indexOf('/auth/') >= 0
       ? {status: 200, body: '{"token":"t"}'}

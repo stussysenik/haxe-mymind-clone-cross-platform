@@ -58,6 +58,11 @@ class AppModel implements coconut.data.Model {
   /** Cards the backend thinks are adjacent to the open one. */
   @:observable var similar:List<Card> = @byDefault [];
 
+  /** Serendipity's dealt deck and where you are in it. Held apart from
+      `cards` so paging the feed never disturbs the run you are on. */
+  @:observable var deck:List<Card> = @byDefault [];
+  @:observable var deckAt:Int = 0;
+
   /** The list route the overlay was opened from, so closing it goes back
       where you were rather than always to the feed. */
   @:observable var listRoute:Route = Feed;
@@ -340,6 +345,39 @@ class AppModel implements coconut.data.Model {
         cards: rollback,
         toast: ({message: '$label failed — ' + friendly(e)} : Toast)
       } : Dynamic)));
+  }
+
+  // --- serendipity ---
+
+  /** The card serendipity is showing, or null before a deck is dealt. */
+  public var focusCard(get, never):Null<Card>;
+
+  function get_focusCard():Null<Card> {
+    var dealt = deck.toArray();
+    return deckAt >= 0 && deckAt < dealt.length ? dealt[deckAt] : null;
+  }
+
+  /** Seeded from the caller so the deal stays deterministic under test. */
+  @:transition function deal(seed:Int) {
+    return {deck: dealt(seed), deckAt: 0};
+  }
+
+  /** Running off the end deals a fresh deck rather than stopping — and never
+      opens it on the card you just left. */
+  @:transition function nextCard(seed:Int) {
+    if (deckAt + 1 < deck.length) return {deck: deck, deckAt: deckAt + 1};
+    return {deck: dealt(seed), deckAt: 0};
+  }
+
+  @:transition function prevCard() {
+    return {deck: deck, deckAt: deckAt > 0 ? deckAt - 1 : 0};
+  }
+
+  /** Typed as a List up front: the Array→List cast is eager, and inferring
+      the transition's return as an Array widens it to the wrong shape. */
+  function dealt(seed:Int):List<Card> {
+    var next:List<Card> = Filters.reshuffleAvoiding(cards.toArray(), seed, focusCard);
+    return next;
   }
 
   // --- routing, spaces, theme ---

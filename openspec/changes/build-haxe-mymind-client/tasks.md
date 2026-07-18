@@ -37,7 +37,7 @@ dev`) — capture fixtures from it, never hand-write them.
 
 - [x] 5.1 Search bar → `/v1/search` (300ms debounce), exact-first ordering, no-results state, Esc clear
 - [ ] 5.2 Spaces: create-from-current-filter, localStorage persistence (server-shaped model), spaces row, delete
-- [ ] 5.3 Serendipity view: focus card, arrow/swipe nav, reshuffle
+- [x] 5.3 Serendipity view: focus card, arrow/swipe nav, reshuffle
 - [x] 5.4 Settings view: theme toggle (persisted, no-FOUC inline script), sign-out, version/API display; archive + trash routes with restore
 
 ## 6. Ship

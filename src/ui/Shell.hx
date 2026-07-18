@@ -26,7 +26,7 @@ class Shell extends coconut.ui.View {
             <case {Settings}>
               <SettingsView model={model}/>
             <case {Serendipity}>
-              <section class="empty-hero">Serendipity lands in task 5.3.</section>
+              <SerendipityView model={model}/>
             <case {_}>
               <FeedView model={model} key={feedKey}/>
           </switch>
