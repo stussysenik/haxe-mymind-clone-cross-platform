@@ -396,6 +396,46 @@ class TestAppModel extends utest.Test {
     Assert.isNull(t.model.detail);
   }
 
+  /** Similar minds only exist once the backend has embedded the card, so an
+      unenriched card must not even ask — an empty rail is worse than none. */
+  function testSimilarIsFetchedForAnEnrichedCardAndSkippedForAPendingOne() {
+    var status = 'done';
+    var http = new MockHttp(req -> {
+      if (req.url.indexOf('/auth/') >= 0) return {status: 200, body: '{"token":"t"}'};
+      if (req.url.indexOf('/similar') >= 0)
+        return {status: 200, body: '{"cards":[' + cardJson('sim1') + ',' + cardJson('sim2') + ']}'};
+      return {
+        status: 200,
+        body: '{"id":"c1","user_id":"u","type":"note","content":"c",'
+          + '"enrichment_status":"$status","created_at":"t","updated_at":"t"}'
+      };
+    });
+    var model = new AppModel({http: http, storage: new MemoryStorage(), baseUrl: 'https://api.test'});
+    model.signIn('a@b.c', 'secret');
+
+    model.openDetail('c1');
+    Assert.equals(2, model.similar.length);
+    Assert.stringContains('/cards/c1/similar', http.last.url);
+
+    status = 'pending';
+    var callsBefore = http.calls.length;
+    model.openDetail('c2');
+    Assert.equals(0, model.similar.length);
+    Assert.isFalse(http.last.url.indexOf('/similar') >= 0);
+    Assert.equals(callsBefore + 1, http.calls.length);
+  }
+
+  /** Overlay-to-overlay: the rail from the previous card must not survive. */
+  function testOpeningAnotherCardClearsTheSimilarRailFirst() {
+    var t = pagedModel(3);
+    t.model.signIn('a@b.c', 'secret');
+    t.model.load();
+    t.model.openDetail('c1');
+    t.model.openDetail('c2');
+    Assert.equals('c2', t.model.detail.id);
+    Assert.same(Detail('c2'), t.model.route);
+  }
+
   static function firstCard(model:AppModel):Card
     return switch model.cards.first() {
       case Some(c): c;

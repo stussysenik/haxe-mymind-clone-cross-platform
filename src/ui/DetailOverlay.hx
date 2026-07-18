@@ -84,6 +84,24 @@ class DetailOverlay extends coconut.ui.View {
                 <button class="btn ml-auto" onclick={model.closeDetail()}>Close</button>
               </div>
             </if>
+            <if {model.similar.length > 0}>
+              <section class="pt-2 border-t border-black/5 dark:border-white/5">
+                <h3 class="font-sans text-xs uppercase tracking-wide text-muted dark:text-muted-dark m-0 mb3">
+                  Similar minds
+                </h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <for {c in model.similar}>
+                    <button class="flex flex-col gap-1 pa2 rounded text-left border-none cursor-pointer bg-surface dark:bg-surface-dark hover:opacity-80 transition-opacity"
+                            onclick={model.go(Detail(c.id))}>
+                      <if {c.imageUrl != null}>
+                        <img class="w-full h-20 object-cover rounded-sm" src={c.imageUrl} alt="" loading="lazy"/>
+                      </if>
+                      <span class="font-sans text-xs leading-snug text-fg dark:text-fg-dark">{c.displayTitle()}</span>
+                    </button>
+                  </for>
+                </div>
+              </section>
+            </if>
           </div>
         </if>
       </article>

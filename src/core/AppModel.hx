@@ -55,6 +55,9 @@ class AppModel implements coconut.data.Model {
   @:observable var detailLoading:Bool = false;
   @:observable var detailError:Null<String> = null;
 
+  /** Cards the backend thinks are adjacent to the open one. */
+  @:observable var similar:List<Card> = @byDefault [];
+
   /** The list route the overlay was opened from, so closing it goes back
       where you were rather than always to the feed. */
   @:observable var listRoute:Route = Feed;
@@ -358,7 +361,7 @@ class AppModel implements coconut.data.Model {
       copy can be a stale pre-enrichment snapshot. */
   public function openDetail(id:String):Void {
     beginDetail(id);
-    fetchDetail(id);
+    fetchDetail(id).handle(_ -> if (detail != null && detail.enrichment == Done) fetchSimilar(id));
   }
 
   @:transition function beginDetail(id:String) {
@@ -367,8 +370,18 @@ class AppModel implements coconut.data.Model {
       route: Detail(id),
       detail: cached.length > 0 ? cached[0] : null,
       detailLoading: cached.length == 0,
-      detailError: null
+      detailError: null,
+      // the previous card's rail must never linger under a new one
+      similar: noCards
     };
+  }
+
+  /** Best-effort: a missing rail is a quiet absence, not an error worth
+      interrupting the card you came to read. */
+  @:transition function fetchSimilar(id:String) {
+    return api.similar(id)
+      .next(found -> Promise.resolve(({similar: (found : List<Card>).filter(c -> c.id != id)} : Dynamic)))
+      .tryRecover(_ -> Promise.resolve(({similar: noCards} : Dynamic)));
   }
 
   @:transition function fetchDetail(id:String) {
@@ -378,7 +391,7 @@ class AppModel implements coconut.data.Model {
   }
 
   @:transition function closeDetail() {
-    return {route: listRoute, detail: null, detailError: null, detailLoading: false};
+    return {route: listRoute, detail: null, detailError: null, detailLoading: false, similar: noCards};
   }
 
   @:transition function saveSpace(name:String) {
